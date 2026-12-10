@@ -30,6 +30,9 @@ namespace AnalizButce.Controllers
         [ValidateAntiForgeryToken]
         public IActionResult Register(RegisterViewModels model)
         {
+            ModelState.Remove("ProfileImage");
+            ModelState.Remove("ProfileImagePath");
+
             if (ModelState.IsValid)
             {
                 if (!model.IsKvkkAccepted)
@@ -64,6 +67,9 @@ namespace AnalizButce.Controllers
                     }
                     model.ProfileImagePath = "/uploads/profiles/" + uniqueFileName;
                 }
+
+                model.ProfileImage = null;
+
                 Random rnd = new Random();
                 string verificationCode = rnd.Next(100000, 999999).ToString();
                 string senderEmail = _configuration["EmailSettings:SenderEmail"] ?? "";
