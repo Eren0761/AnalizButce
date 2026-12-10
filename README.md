@@ -4,7 +4,7 @@
 
 🌐 **Canlı Demo:** 
 Uygulamayı doğrudan tarayıcınız üzerinden test edebilirsiniz:
-👉 **[Analiz Bütçe - Canlı Uygulama](analizbutce-f7a8auh4hga3cqcx.spaincentral-01.azurewebsites.net)**
+👉 **[Analiz Bütçe - Canlı Uygulama](https://analizbutce-f7a8auh4hga3cqcx.spaincentral-01.azurewebsites.net)**
 
 > **Not:** Uygulama Azure App Service (Free F1) üzerinde barındırıldığı için uzun süre istek gelmediğinde uyku moduna geçebilir; ilk açılışta sayfanın yüklenmesi yaklaşık 10-15 saniye sürebilir.
 ---
