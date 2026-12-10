@@ -2,8 +2,11 @@
 
 **Analiz Bütçe**, bireysel kullanıcıların gelir ve giderlerini maaş/hesap kesim döngülerine göre takip edebildiği, interaktif grafiklerle finansal analizler yapabildiği ve Excel/PDF raporları alabildiği ASP.NET Core MVC tabanlı kişisel finans yönetim platformudur.
 
-🌐 **Canlı Demo:** [Analiz Bütçe'yi Görüntüle](https://CANLI_SITE_LINKIN)
+🌐 **Canlı Demo:** 
+Uygulamayı doğrudan tarayıcınız üzerinden test edebilirsiniz:
+👉 **[Analiz Bütçe - Canlı Uygulama](analizbutce-f7a8auh4hga3cqcx.spaincentral-01.azurewebsites.net)**
 
+> **Not:** Uygulama Azure App Service (Free F1) üzerinde barındırıldığı için uzun süre
 ---
 
 ## 🚀 Öne Çıkan Özellikler
