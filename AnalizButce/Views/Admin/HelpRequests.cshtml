@@ -1,0 +1,135 @@
+﻿@model IEnumerable<AnalizButce.Models.HelpRequest>
+@{
+    ViewData["Title"] = "Gelen Destek Talepleri";
+}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <div class="card shadow-lg border-0 rounded-4">
+
+                <div class="card-header bg-dark text-white py-4 border-bottom d-flex justify-content-between align-items-center">
+                    <div class="d-flex align-items-center">
+                        <a asp-controller="Admin" asp-action="Index" class="text-white-50 text-decoration-none me-3" title="Ana Panele Dön">
+                            <i class="bi bi-arrow-left fs-3"></i>
+                        </a>
+                        <h4 class="mb-0 fw-bold">🛠️ Gelen Yardım Talepleri</h4>
+                    </div>
+                    <span class="badge bg-danger fs-6">
+                        @ViewBag.UnresolvedCount Bekleyen Talep
+                    </span>
+                </div>
+
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover table-borderless align-middle mb-0">
+                            <thead class="table-light text-secondary">
+                                <tr>
+                                    <th class="py-3 ps-4" style="width: 15%">Tarih</th>
+                                    <th style="width: 45%">Konu / Kullanıcı</th>
+                                    <th style="width: 15%">Durum</th>
+                                    <th class="pe-4 text-end" style="width: 25%">Yönetici İşlemi</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (!Model.Any())
+                                {
+                                    <tr>
+                                        <td colspan="4" class="text-center py-5 text-muted">
+                                            <i>Sistemde henüz hiçbir yardım talebi bulunmuyor.</i>
+                                        </td>
+                                    </tr>
+                                }
+                                else
+                                {
+                                    foreach (var item in Model)
+                                    {
+                                        <tr class="border-bottom @(item.IsResolved ? "bg-light" : "")">
+                                            <td class="ps-4 text-muted fw-semibold">
+                                                @item.CreatedTime.ToString("dd MMM yyyy")
+                                            </td>
+                                            <td>
+                                                <div class="mb-1 text-primary" style="font-size: 0.85rem;">
+                                                    <i class="bi bi-person-circle"></i> Gönderen: <strong>@item.User.Name @item.User.Surname</strong> <span class="text-muted">(@item.User.Email)</span>
+                                                </div>
+
+                                                <span class="fw-bold text-dark fs-5">@item.Title</span>
+                                                
+                                                @if (!string.IsNullOrEmpty(item.ImagePath))
+                                                {
+                                                    <span class="badge bg-secondary ms-2" data-bs-toggle="modal" data-bs-target="#imageModal-@item.Id" style="cursor: pointer;">
+                                                        <i class="bi bi-image"></i> Ek Var
+                                                    </span>
+
+                                                    <div class="modal fade" id="imageModal-@item.Id" tabindex="-1" aria-hidden="true">
+                                                        <div class="modal-dialog modal-xl modal-dialog-centered">
+                                                            <div class="modal-content bg-transparent border-0">
+                                                                <div class="modal-header border-0 pb-0">
+                                                                    <button type="button" class="btn-close btn-close-white fs-4 ms-auto bg-light rounded-circle p-2 shadow" data-bs-dismiss="modal" aria-label="Close"></button>
+                                                                </div>
+                                                                <div class="modal-body text-center pt-0">
+                                                                    <img src="@item.ImagePath" class="img-fluid rounded-4 shadow-lg w-100" style="max-height: 85vh; object-fit: contain;" alt="Büyük Ekran Görüntüsü" />
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                }
+                                            </td>
+                                            <td>
+                                                @if (item.IsResolved)
+                                                {
+                                                    <span class="badge bg-success rounded-pill px-3 py-2 shadow-sm">Çözüldü</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge bg-warning text-dark rounded-pill px-3 py-2 shadow-sm">Bekliyor</span>
+                                                }
+                                            </td>
+                                            <td class="pe-4 text-end">
+                                                <a asp-controller="Admin" asp-action="HelpDetail" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-bold">
+                                                    Sohbeti Aç <i class="bi bi-chevron-right ms-1"></i>
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    }
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                @if (ViewBag.TotalPages > 1)
+                {
+                    <div class="card-footer bg-white border-0 py-4 rounded-bottom-4">
+                        <nav aria-label="Sayfa Gezinme">
+                            <ul class="pagination justify-content-center mb-0">
+                                <li class="page-item @(ViewBag.CurrentPage == 1 ? "disabled" : "")">
+                                    <a class="page-link shadow-none @(ViewBag.CurrentPage == 1 ? "bg-white text-muted border-light" : "bg-white text-dark") rounded-start-pill px-3"
+                                       asp-route-page="@(ViewBag.CurrentPage - 1)"
+                                       style="outline: none;">
+                                        <i class="bi bi-chevron-left me-1"></i> Önceki
+                                    </a>
+                                </li>
+
+                                @for (int i = 1; i <= ViewBag.TotalPages; i++)
+                                {
+                                    <li class="page-item @(i == ViewBag.CurrentPage ? "active" : "")">
+                                        <a class="page-link shadow-none @(i == ViewBag.CurrentPage ? "bg-dark border-dark text-white" : "bg-white text-dark")"
+                                           asp-route-page="@i"
+                                           style="outline: none;">@i</a>
+                                    </li>
+                                }
+
+                                <li class="page-item @(ViewBag.CurrentPage == ViewBag.TotalPages ? "disabled" : "")">
+                                    <a class="page-link shadow-none @(ViewBag.CurrentPage == ViewBag.TotalPages ? "bg-white text-muted border-light" : "bg-white text-dark") rounded-end-pill px-3"
+                                       asp-route-page="@(ViewBag.CurrentPage + 1)"
+                                       style="outline: none;">
+                                        Sonraki <i class="bi bi-chevron-right ms-1"></i>
+                                    </a>
+                                </li>
+                            </ul>
+                        </nav>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

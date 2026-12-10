@@ -1,0 +1,47 @@
+﻿@model AnalizButce.Models.User
+@{
+    ViewData["Title"] = "Kullanıcı Bilgilerini Düzenle";
+}
+
+<div class="container mt-5">
+    <div class="card shadow-lg border-0 rounded-4 col-md-8 mx-auto">
+        <div class="card-header bg-warning text-dark py-3 d-flex justify-content-between align-items-center">
+            <h5 class="mb-0 fw-bold">⚠️ Yetkili İşlemi: Kullanıcı Bilgilerini Düzenle</h5>
+            <a asp-action="UserList" class="btn btn-sm btn-dark">Kullanıcı Listesine Geri Dön</a>
+        </div>
+        <div class="card-body p-4">
+            @if (TempData["ErrorMessage"] != null)
+            {
+                <div class="alert alert-danger alert-dismissible fade show mb-4 shadow-sm" role="alert">
+                    <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                    <strong>@TempData["ErrorMessage"]</strong>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            }
+            <form asp-action="EditUser" method="post">
+                <input type="hidden" asp-for="Id" />
+
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label text-muted">Ad Soyad (Değiştirilemez)</label>
+                        <input type="text" class="form-control bg-light" value="@Model.Name @Model.Surname" readonly />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label text-muted">Doğum Tarihi (Değiştirilemez)</label>
+                        <input type="text" class="form-control bg-light" value="@Model.BirthDate.ToShortDateString()" readonly />
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label fw-bold text-primary">Yeni E-Posta Adresi</label>
+                    <input asp-for="Email" class="form-control border-primary" required />
+                    <small class="text-muted">Kullanıcının sisteme giriş yapacağı e-posta adresini buradan güncelleyebilirsiniz.</small>
+                </div>
+
+                <div class="d-grid">
+                    <button type="submit" class="btn btn-primary fw-bold">E-Posta Adresini Güncelle ve Kaydet</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

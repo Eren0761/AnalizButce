@@ -1,0 +1,170 @@
+﻿@model AnalizButce.ViewModels.RegisterViewModels
+@{
+    ViewData["Title"] = "Üye Ol";
+}
+
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card shadow-lg border-0 rounded-4 mb-5">
+                <div class="card-header text-white border-0 rounded-top-4 py-3" style="background: linear-gradient(135deg, #4e73df, #224abe);">
+                    <h4 class="mb-0 text-center fw-bold">Yeni Hesap Oluştur</h4>
+                </div>
+                <div class="card-body p-4">
+                    <form asp-action="Register" method="post" enctype="multipart/form-data">
+                        <div class="row">
+                            <div class="mb-3">
+                                <label class="form-label fw-bold text-secondary">Profil Fotoğrafı (İsteğe Bağlı)</label>
+                                <input asp-for="ProfileImage" class="form-control bg-light border-0 shadow-sm" type="file" accept="image/*" />
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-bold text-secondary">Ad</label>
+                                <input asp-for="Name" class="form-control bg-light border-0 shadow-sm" placeholder="Adınızı giriniz" />
+                                <span asp-validation-for="Name" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-bold text-secondary">Soyad</label>
+                                <input asp-for="Surname" class="form-control bg-light border-0 shadow-sm" placeholder="Soyadınızı giriniz" />
+                                <span asp-validation-for="Surname" class="text-danger"></span>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold text-secondary">E-Posta Adresi</label>
+                            <input asp-for="Email" class="form-control bg-light border-0 shadow-sm" type="email" placeholder="ornek@posta.com" />
+                            <span asp-validation-for="Email" class="text-danger"></span>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold text-secondary">Doğum Tarihi</label>
+                            <input asp-for="BirthDate" type="date" class="form-control bg-light border-0 shadow-sm" required />
+                            <span asp-validation-for="BirthDate" class="text-danger fw-bold"></span>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label fw-bold text-secondary">Cinsiyet</label>
+                                <select asp-for="Gender" class="form-select bg-light border-0 shadow-sm">
+                                    <option value="">Seçiniz...</option>
+                                    <option value="Kadın">Kadın</option>
+                                    <option value="Erkek">Erkek</option>
+                                    <option value="Belirtmek İstemiyorum">Belirtmek İstemiyorum</option>
+                                </select>
+                                <span asp-validation-for="Gender" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label fw-bold text-secondary">Medeni Durum</label>
+                                <select asp-for="MaritalStatus" class="form-select bg-light border-0 shadow-sm">
+                                    <option value="">Seçiniz...</option>
+                                    <option value="Bekar">Bekar</option>
+                                    <option value="Evli">Evli</option>
+                                </select>
+                                <span asp-validation-for="MaritalStatus" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label fw-bold text-secondary">Bölge</label>
+                                <select asp-for="Region" class="form-select bg-light border-0 shadow-sm">
+                                    <option value="">Seçiniz...</option>
+                                    <option value="Marmara">Marmara</option>
+                                    <option value="İç Anadolu">İç Anadolu</option>
+                                    <option value="Ege">Ege</option>
+                                    <option value="Akdeniz">Akdeniz</option>
+                                    <option value="Karadeniz">Karadeniz</option>
+                                    <option value="Doğu Anadolu">Doğu Anadolu</option>
+                                    <option value="Güneydoğu Anadolu">Güneydoğu Anadolu</option>
+                                </select>
+                                <span asp-validation-for="Region" class="text-danger"></span>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold text-secondary">Şifre</label>
+                            <input asp-for="Password" class="form-control bg-light border-0 shadow-sm" type="password" placeholder="Şifreniz en az 8 karakter, en az bir büyük ve küçük harf, en az bir rakam ve sembol içermelidir" />
+                            <span asp-validation-for="Password" class="text-danger"></span>
+                        </div>
+                        <div class="mb-4">
+                            <label class="form-label fw-bold text-secondary">Şifre Tekrar</label>
+                            <input asp-for="ConfirmPassword" class="form-control bg-light border-0 shadow-sm" type="password" placeholder="Şifre tekrar kısmı şifre ile aynı olmalıdır." />
+                            <span asp-validation-for="ConfirmPassword" class="text-danger"></span>
+                        </div>
+                        <div class="form-check mb-4 text-start bg-light p-3 rounded-3 shadow-sm border-0">
+                            <input asp-for="IsKvkkAccepted" class="form-check-input ms-1 border-secondary" type="checkbox" id="kvkkCheck" required />
+                            <label class="form-check-label ms-2" for="kvkkCheck">
+                                <a href="#" data-bs-toggle="modal" data-bs-target="#kvkkModal" class="text-primary text-decoration-none fw-bold">
+                                    KVKK Aydınlatma Metni
+                                </a>'ni okudum ve kabul ediyorum.
+                            </label>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-lg w-100 rounded-pill shadow fw-bold">Kayıt Ol</button>
+                    </form>
+                    <div class="modal fade" id="kvkkModal" tabindex="-1" aria-labelledby="kvkkModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-dark text-white">
+                <h5 class="modal-title" id="kvkkModalLabel"><i class="bi bi-shield-lock"></i> Aydınlatma Metni</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Kapat"></button>
+            </div>
+            <div class="modal-body text-secondary" style="line-height: 1.8;">
+                <p>
+                    <strong>AnalizBütçe</strong> ("Veri Sorumlusu") olarak, 6698 sayılı Kişisel Verilerin Korunması Kanunu ("KVKK") uyarınca kişisel verilerinizin güvenliğine ve gizliliğine son derece önem veriyoruz. Bu metin, sistemimize kayıt olan kullanıcılarımızı aydınlatmak amacıyla hazırlanmıştır.
+                </p>
+
+                <h6 class="text-dark fw-bold mt-4">1. Hangi Kişisel Verilerinizi İşliyoruz?</h6>
+                <p>Sistemimize kayıt olmanız ve hizmetlerimizden faydalanmanız sürecinde aşağıdaki verileriniz işlenmektedir:</p>
+                <ul>
+                    <li><strong>Kimlik ve İletişim Bilgileriniz:</strong> E-posta adresiniz.</li>
+                    <li><strong>İşlem Güvenliği Bilgileriniz:</strong> Şifreniz (Güvenlik gereği tek yönlü olarak şifrelenmiş/hashlenmiş formatta tutulur, tarafımızca dahi okunamaz), sisteme giriş yapılan IP adresiniz ve işlem zaman damgalarınız.</li>
+                    <li><strong>Finansal Bilgileriniz:</strong> Sisteme kendi rızanızla girdiğiniz gelir, gider, bütçe ve kategori kayıtlarınız.</li>
+                    <li><strong>Görsel Verileriniz:</strong> Profilinizi kişiselleştirmek amacıyla tamamen kendi isteğinizle (opsiyonel) sisteme yüklediğiniz profil fotoğrafınız.</li>
+                </ul>
+
+                <h6 class="text-dark fw-bold mt-4">2. Kişisel Verilerinizi Hangi Amaçlarla İşliyoruz?</h6>
+                <p>Toplanan kişisel verileriniz;</p>
+                <ul>
+                    <li>Kullanıcı hesabınızın oluşturulması ve kimlik doğrulamanızın yapılması,</li>
+                    <li>Bütçe analizlerinizin, grafiklerinizin ve harcama geçmişinizin size özel sunulması,</li>
+                    <li>Kullanıcı deneyiminin iyileştirilmesi ve profilinizin kişiselleştirilmesi (profil fotoğrafı yüklemeniz halinde),</li>
+                    <li>Platformun teknik güvenliğinin sağlanması ve olası siber saldırılara/istismarlara karşı log (IP ve Zaman) tutulması yasal zorunluluğunun yerine getirilmesi,</li>
+                    <li>Talebiniz doğrultusunda destek ve yardım hizmetlerinin sunulması</li>
+                </ul>
+                <p>amaçlarıyla, KVKK’nın 5. ve 6. maddelerinde belirtilen şartlara uygun olarak işlenmektedir.</p>
+
+                <h6 class="text-dark fw-bold mt-4">3. Kişisel Verilerinizin Aktarılması</h6>
+                <p>Kişisel verileriniz, kural olarak üçüncü şahıslarla paylaşılmamaktadır. Sadece yasal bir zorunluluk gereği yetkili kamu kurum ve kuruluşları tarafından usulüne uygun şekilde talep edilmesi halinde, ilgili makamlara aktarılabilecektir.</p>
+
+                <h6 class="text-dark fw-bold mt-4">4. KVKK Madde 11 Kapsamındaki Haklarınız</h6>
+                <p>Kişisel veri sahibi olarak KVKK’nın 11. maddesi uyarınca;</p>
+                <ul>
+                    <li>Kişisel verilerinizin işlenip işlenmediğini öğrenme,</li>
+                    <li>Kişisel verileriniz işlenmişse buna ilişkin bilgi talep etme,</li>
+                    <li>Verilerinizin eksik veya yanlış işlenmiş olması halinde bunların düzeltilmesini ve silinmesini talep etme</li>
+                </ul>
+                <p>haklarına sahipsiniz. Sistem içerisindeki "Yardım İstekleri" modülü üzerinden bizimle iletişime geçerek bu haklarınızı kullanabilirsiniz.</p>
+
+                <hr class="mt-4 mb-3" />
+                <p class="small text-muted text-center">
+                    <em>Bu belge en son <strong>@DateTime.Now.ToString("dd MMMM yyyy")</strong> tarihinde güncellenmiştir.</em>
+                </p>
+            </div>
+            <div class="modal-footer justify-content-between">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Kapat</button>
+                <button type="button" class="btn btn-success fw-bold" id="btnAcceptKvkk">Okudum, Kabul Ediyorum</button>
+            </div>
+        </div>
+    </div>
+</div>
+                </div>
+                <div class="card-footer text-center border-0 bg-white pb-4 rounded-bottom-4">
+                    <span class="text-muted">Zaten hesabınız var mı?</span> <a asp-controller="Account" asp-action="Login" class="text-primary fw-bold text-decoration-none">Giriş Yapın</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div> 
+@section Scripts {
+    <script>
+        document.getElementById('btnAcceptKvkk').addEventListener('click', function() {
+            document.getElementById('kvkkCheck').checked = true;
+
+            var myModalEl = document.getElementById('kvkkModal');
+            var modal = bootstrap.Modal.getInstance(myModalEl) || new bootstrap.Modal(myModalEl);
+            modal.hide();
+        });
+    </script>
+}

@@ -1,0 +1,351 @@
+﻿@model IEnumerable<AnalizButce.Models.User>
+@using System.Text.Json
+
+@{
+    ViewData["Title"] = "Demografik Analiz";
+
+    object demographicData = new List<object>();
+
+    if (Model != null && Model.Any())
+    {
+        demographicData = Model.Select(u =>
+        {
+            string ageGroup = "Belirtilmemiş";
+            if (u.BirthDate.Year > 1900)
+            {
+                var today = DateTime.Today;
+                var age = today.Year - u.BirthDate.Year;
+                if (u.BirthDate > today.AddYears(-age))
+                {
+                    age--;
+                }
+                if (age >= 15 && age <= 24)
+                    ageGroup = "15-24 Yaş";
+                else if (age >= 25 && age <= 34)
+                    ageGroup = "25-34 Yaş";
+                else if (age >= 35 && age <= 44)
+                    ageGroup = "35-44 Yaş";
+                else if (age >= 45 && age <= 54)
+                    ageGroup = "45-54 Yaş";
+                else if (age >= 55)
+                    ageGroup = "55+Yaş";
+            }
+            return new
+            {
+                Gender = string.IsNullOrEmpty(u.Gender) ? "Belirtilmemiş" : u.Gender,
+                MaritalStatus = string.IsNullOrEmpty(u.MaritalStatus) ? "Belirtilmemiş" : u.MaritalStatus,
+                Region = string.IsNullOrEmpty(u.Region) ? "Belirtilmemiş" : u.Region,
+                AgeGroup = ageGroup,
+                Expenses = u.Expenses != null ? u.Expenses.Select(e => (object)new
+                {
+                    CategoryName = e.Category != null ? e.Category.Name : "Belirtilmemiş",
+                    Amount = e.Amount,
+                    IsIncome = e.Category != null ? e.Category.IsIncome : false
+                }).ToList() : new List<object>()
+            };
+        }).ToList();
+    }
+
+    var jsonChartData = Html.Raw(JsonSerializer.Serialize(demographicData));
+}
+<div class="container-fluid mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold text-primary mb-0">📊 Demografik Veriler</h2>
+        <div class="d-flex gap-2">
+            <button type="button" onclick="downloadPdfReport()" class="btn btn-danger shadow-sm text-nowrap">
+                <i class="bi bi-file-earmark-pdf"></i> PDF
+            </button>
+            <a asp-controller="Admin" asp-action="Index" class="btn btn-outline-secondary">
+                🔙 Menüye Dön
+            </a>
+        </div>
+    </div>
+    <div id="pdfContainer" class="p-3 bg-white rounded">
+
+        <div class="row mb-4">
+            <div class="col-md-4 mb-4 mb-md-0">
+                <div class="card shadow-sm border-0 h-100">
+                    <div class="card-header bg-white fw-bold py-3 text-center">🚻 Cinsiyete Göre Kullanıcı Dağılımı</div>
+                    <div class="card-body d-flex align-items-center justify-content-center">
+                        <canvas id="genderChart" style="max-height: 220px;"></canvas>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4 mb-4 mb-md-0">
+                <div class="card shadow-sm border-0 h-100">
+                    <div class="card-header bg-white fw-bold py-3 text-center">💍 Medeni Hale Göre Kullanıcı Dağılımı</div>
+                    <div class="card-body d-flex align-items-center justify-content-center">
+                        <canvas id="maritalStatusChart" style="max-height: 220px;"></canvas>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card shadow-sm border-0 h-100">
+                    <div class="card-header bg-white fw-bold py-3 text-center">🎂 Yaşa Göre Kullanıcı Dağılımı</div>
+                    <div class="card-body d-flex align-items-center justify-content-center">
+                        <canvas id="ageChart" style="max-height: 220px;"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card shadow-sm border-0 h-100">
+                    <div class="card-header bg-white fw-bold py-3">🗺️ Bölgeye Göre Kullanıcı Dağılımı</div>
+                    <div class="card-body d-flex align-items-center justify-content-center">
+                        <canvas id="regionChart" style="max-height: 350px; width: 100%;"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="row mb-5">
+            <div class="col-12">
+                <div class="card shadow-sm border-0 border-bottom-primary h-100">
+                    <div class="card-header bg-dark text-white fw-bold py-3 d-flex flex-column flex-md-row justify-content-between align-items-center gap-2">
+                        <span>🔍 Kategorilere Göre Detaylı Gelir-Gider Analizi</span>
+                        <div class="d-flex gap-2">
+                            <select id="transactionTypeSelect" class="form-select form-select-sm shadow-none bg-light text-dark fw-bold border-secondary">
+                                <option value="Expense">📉 Giderler</option>
+                                <option value="Income">📈 Gelirler</option>
+                            </select>
+                            <select id="filterTypeSelect" class="form-select form-select-sm shadow-none">
+                                <option value="Region">🗺️ Bölge</option>
+                                <option value="Gender">🚻 Cinsiyet</option>
+                                <option value="MaritalStatus">💍 Medeni Hal</option>
+                                <option value="AgeGroup">🎂 Yaş Aralığı</option>
+                            </select>
+                            <select id="filterValueSelect" class="form-select form-select-sm shadow-none">
+                                <option value="Tümü">Tümü</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="card-body d-flex align-items-center justify-content-center">
+                        <canvas id="categorySpendingChart" style="max-height: 400px; width: 100%;"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<script>
+    function downloadPdfReport() {
+            const reportContainer = document.getElementById('pdfContainer');
+
+            const btn = event.currentTarget || document.querySelector('button[onclick="downloadPdfReport()"]');
+            const originalText = btn.innerHTML;
+            btn.disabled = true;
+
+            const originalScroll = window.scrollY;
+            window.scrollTo(0, 0);
+
+            html2canvas(reportContainer, {
+                scale: 2,
+                backgroundColor: '#f8f9fc',
+                useCORS: true,
+                scrollY: 0
+            }).then((canvas) => {
+                const imgData = canvas.toDataURL('image/png');
+                const { jsPDF } = window.jspdf;
+
+                const pdf = new jsPDF('p', 'mm', 'a4');
+
+                const pdfWidth = pdf.internal.pageSize.getWidth();
+                const pageHeight = pdf.internal.pageSize.getHeight();
+
+                const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
+
+                let heightLeft = pdfHeight;
+                let position = 0; 
+
+                pdf.addImage(imgData, 'PNG', 0, position, pdfWidth, pdfHeight);
+                heightLeft -= pageHeight;
+
+                while (heightLeft > 0) {
+                    position = heightLeft - pdfHeight;
+                    pdf.addPage();
+                    pdf.addImage(imgData, 'PNG', 0, position, pdfWidth, pdfHeight);
+                    heightLeft -= pageHeight;
+                }
+
+                pdf.save('Demografik_Analiz_Raporu.pdf');
+
+                window.scrollTo(0, originalScroll);
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }).catch(err => {
+                console.error("PDF Hatası:", err);
+                alert("PDF oluşturulurken bir hata oluştu.");
+                window.scrollTo(0, originalScroll);
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            });
+        }
+    document.addEventListener("DOMContentLoaded", function() {
+        const rawData = @jsonChartData;
+
+        if (!rawData || rawData.length === 0) return;
+
+        function countFrequencies(dataArray, propPascal, propCamel) {
+            return dataArray.reduce((acc, item) => {
+                const key = item[propPascal] || item[propCamel] || "Belirtilmemiş";
+                acc[key] = (acc[key] || 0) + 1;
+                return acc;
+            }, {});
+        }
+
+        const genderCounts = countFrequencies(rawData, 'Gender', 'gender');
+        new Chart(document.getElementById('genderChart'), {
+            type: 'pie',
+            data: {
+                labels: Object.keys(genderCounts),
+                datasets: [{
+                    data: Object.values(genderCounts),
+                    backgroundColor: ['#4e73df', '#e83e8c', '#858796', '#f6c23e']
+                }]
+            },
+            options: { responsive: true, maintainAspectRatio: false }
+        });
+
+        const maritalCounts = countFrequencies(rawData, 'MaritalStatus', 'maritalStatus');
+        new Chart(document.getElementById('maritalStatusChart'), {
+            type: 'doughnut',
+            data: {
+                labels: Object.keys(maritalCounts),
+                datasets: [{
+                    data: Object.values(maritalCounts),
+                    backgroundColor: ['#1cc88a', '#f6c23e', '#858796']
+                }]
+            },
+            options: { responsive: true, maintainAspectRatio: false }
+        });
+
+        const ageCounts = countFrequencies(rawData, 'AgeGroup', 'ageGroup');
+        new Chart(document.getElementById('ageChart'), {
+            type: 'pie',
+            data: {
+                labels: Object.keys(ageCounts),
+                datasets: [{
+                    data: Object.values(ageCounts),
+                    backgroundColor: ['#f6c23e', '#1cc88a', '#36b9cc', '#4e73df', '#e74a3b', '#858796']
+                }]
+            },
+            options: { responsive: true, maintainAspectRatio: false }
+        });
+
+        const regionCounts = countFrequencies(rawData, 'Region', 'region');
+        new Chart(document.getElementById('regionChart'), {
+            type: 'bar',
+            data: {
+                labels: Object.keys(regionCounts),
+                datasets: [{
+                    label: 'Kullanıcı Sayısı',
+                    data: Object.values(regionCounts),
+                    backgroundColor: '#36b9cc',
+                    borderRadius: 5
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } },
+                plugins: { legend: { display: false } }
+            }
+        });
+
+        const transactionTypeSelect = document.getElementById('transactionTypeSelect');
+        const filterTypeSelect = document.getElementById('filterTypeSelect');
+        const filterValueSelect = document.getElementById('filterValueSelect');
+        let categoryChartInstance = null;
+
+        function populateFilterValues() {
+            const filterType = filterTypeSelect.value;
+            let uniqueValues = [...new Set(rawData.map(item => {
+                if (filterType === 'Region') return item.Region || item.region || "Belirtilmemiş";
+                if (filterType === 'Gender') return item.Gender || item.gender || "Belirtilmemiş";
+                if (filterType === 'MaritalStatus') return item.MaritalStatus || item.maritalStatus || "Belirtilmemiş";
+                if (filterType === 'AgeGroup') return item.AgeGroup || item.ageGroup || "Belirtilmemiş";
+                return "Belirtilmemiş";
+            }))];
+
+            filterValueSelect.innerHTML = '<option value="Tümü"> Tümü</option>';
+            uniqueValues.forEach(v => {
+                const option = document.createElement('option');
+                option.value = v;
+                option.text = v;
+                filterValueSelect.appendChild(option);
+            });
+            updateCategoryChart();
+        }
+
+        function updateCategoryChart() {
+            const filterType = filterTypeSelect.value;
+            const filterValue = filterValueSelect.value;
+            const isIncomeFilter = transactionTypeSelect.value === 'Income';
+            const filteredUsers = filterValue === "Tümü"
+                ? rawData
+                : rawData.filter(u => {
+                    let val = "Belirtilmemiş";
+                    if (filterType === 'Region') val = u.Region || u.region || val;
+                    if (filterType === 'Gender') val = u.Gender || u.gender || val;
+                    if (filterType === 'MaritalStatus') val = u.MaritalStatus || u.maritalStatus || val;
+                    if (filterType === 'AgeGroup') val = u.AgeGroup || u.ageGroup || val;
+                    return val === filterValue;
+                });
+
+            const categoryStats = {};
+            filteredUsers.forEach(user => {
+                const expenses = user.Expenses || user.expenses || [];
+                expenses.forEach(exp => {
+                    const isInc = exp.IsIncome !== undefined ? exp.IsIncome : (exp.isIncome !== undefined ? exp.isIncome : false);
+                    if(isInc !== isIncomeFilter) return;
+                    const catName = exp.CategoryName || exp.categoryName || "Diğer";
+                    const amount = exp.Amount || exp.amount || 0;
+                    if (!categoryStats[catName]) categoryStats[catName] = 0;
+                    categoryStats[catName] += amount;
+                });
+            });
+
+            const userCount = filteredUsers.length > 0 ? filteredUsers.length : 1;
+            const labels = [];
+            const data = [];
+            for (let cat in categoryStats) 
+            {
+                labels.push(cat);
+                data.push(categoryStats[cat] / userCount);
+            }
+
+            if (categoryChartInstance) 
+            {
+                categoryChartInstance.destroy();
+            }
+            categoryChartInstance = new Chart(document.getElementById('categorySpendingChart'), {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: isIncomeFilter ? 'Kişi Başı Ortalama Gelir (₺)' : 'Kişi Başı Ortalama Gider (₺)',
+                        data: data,
+                        backgroundColor: isIncomeFilter ? '#02fa07' : '#fa0202',
+                        borderRadius: 5
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: { y: { beginAtZero: true } }
+                }
+            });
+        }
+        transactionTypeSelect.addEventListener('change', updateCategoryChart);
+        filterTypeSelect.addEventListener('change', populateFilterValues);
+        filterValueSelect.addEventListener('change', updateCategoryChart);
+
+        populateFilterValues();
+    });
+</script>

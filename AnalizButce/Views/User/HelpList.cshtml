@@ -1,0 +1,118 @@
+﻿@model IEnumerable<AnalizButce.Models.HelpRequest>
+@{
+    ViewData["Title"] = "Yardım Taleplerim";
+}
+
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <div class="card shadow-lg border-0 rounded-4">
+
+                <div class="card-header bg-white py-4 border-bottom d-flex justify-content-between align-items-center">
+                    <div class="d-flex align-items-center">
+                        <a asp-controller="User" asp-action="Index" class="text-secondary text-decoration-none me-3" title="Ana Panele Dön">
+                            <i class="bi bi-arrow-left fs-3"></i>
+                        </a>
+                        <h4 class="mb-0 text-dark fw-bold">💬 Yardım Mesajlarım</h4>
+                    </div>
+                    <a asp-controller="User" asp-action="CreateHelp" class="btn btn-primary fw-bold shadow-sm">
+                        <i class="bi bi-chat-dots"></i> Yeni Yardım Sohbeti Başlat
+                    </a>
+                </div>
+
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover table-borderless align-middle mb-0">
+                            <thead class="table-light text-secondary">
+                                <tr>
+                                    <th class="py-3 ps-4">Tarih</th>
+                                    <th>Sohbet Başlığı</th>
+                                    <th>Durum</th>
+                                    <th class="pe-4">İşlem</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (!Model.Any())
+                                {
+                                    <tr>
+                                        <td colspan="4" class="text-center py-5 text-muted">
+                                            <i>Henüz bir yardım sohbeti başlatmadınız. Sorularınız için yeni yardım sohbeti başlatabilirsiniz.</i>
+                                        </td>
+                                    </tr>
+                                }
+                                else
+                                {
+                                    foreach (var item in Model)
+                                    {
+                                        <tr class="border-bottom">
+                                            <td class="ps-4 text-muted fw-semibold">
+                                                @item.CreatedTime.ToString("dd MMM yyyy")
+                                            </td>
+                                            <td>
+                                                <span class="fw-bold text-dark">@item.Title</span>
+                                                <br />
+                                                <small class="text-muted">@item.Description</small>
+                                            </td>
+                                            <td>
+                                                @if (item.IsResolved)
+                                                {
+                                                    <span class="badge bg-success rounded-pill px-3 py-2 shadow-sm">
+                                                        <i class="bi bi-check-circle me-1"></i> Çözüldü
+                                                    </span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge bg-warning text-dark rounded-pill px-3 py-2 shadow-sm">
+                                                        <i class="bi bi-hourglass-split me-1"></i> Açık
+                                                    </span>
+                                                }
+                                            </td>
+                                            <td class="pe-4 text-end">
+                                                <a asp-controller="User" asp-action="HelpDetail" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-bold">
+                                                    Yardım Sohbetine Git <i class="bi bi-chevron-right ms-1"></i>
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    }
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                @if (ViewBag.TotalPages > 1)
+                {
+                    <div class="card-footer bg-white border-0 py-4">
+                        <nav aria-label="Sayfa Gezinme">
+                            <ul class="pagination justify-content-center mb-0">
+                                <li class="page-item @(ViewBag.CurrentPage == 1 ? "disabled" : "")">
+                                    <a class="page-link shadow-none @(ViewBag.CurrentPage == 1 ? "bg-white text-muted border-light" : "bg-white text-dark") rounded-start-pill px-3"
+                                       asp-route-page="@(ViewBag.CurrentPage - 1)"
+                                       style="outline: none;">
+                                        <i class="bi bi-chevron-left me-1"></i> Önceki
+                                    </a>
+                                </li>
+
+                                @for (int i = 1; i <= ViewBag.TotalPages; i++)
+                                {
+                                    <li class="page-item @(i == ViewBag.CurrentPage ? "active" : "")">
+                                        <a class="page-link shadow-none @(i == ViewBag.CurrentPage ? "bg-primary border-primary text-white" : "bg-white text-dark")"
+                                           asp-route-page="@i"
+                                           style="outline: none;">@i</a>
+                                    </li>
+                                }
+
+                                <li class="page-item @(ViewBag.CurrentPage == ViewBag.TotalPages ? "disabled" : "")">
+                                    <a class="page-link shadow-none @(ViewBag.CurrentPage == ViewBag.TotalPages ? "bg-white text-muted border-light" : "bg-white text-dark") rounded-end-pill px-3"
+                                       asp-route-page="@(ViewBag.CurrentPage + 1)"
+                                       style="outline: none;">
+                                        Sonraki <i class="bi bi-chevron-right ms-1"></i>
+                                    </a>
+                                </li>
+                            </ul>
+                        </nav>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

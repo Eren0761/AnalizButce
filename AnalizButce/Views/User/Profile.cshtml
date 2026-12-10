@@ -1,0 +1,163 @@
+﻿@model AnalizButce.Models.UserProfileViewModel
+@{
+    ViewData["Title"] = "Profil ve Ayarlar";
+}
+
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card shadow-sm border-0 rounded-3">
+                
+                <form asp-controller="User" asp-action="Profile" method="post" enctype="multipart/form-data">
+                    
+                    <div class="card-header bg-white py-4 border-bottom d-flex justify-content-between align-items-center rounded-top-3">
+                        <div class="form-check form-switch ms-3" title="Bildirim Sesini Aç/Kapat">
+                            <input class="form-check-input fs-4" style="cursor: pointer;" type="checkbox" role="switch" asp-for="IsSoundEnabled" id="soundSwitch">
+                            <label class="form-check-label mt-1 ms-1 text-muted small fw-bold" for="soundSwitch">
+                                <i id="soundIcon" class="bi @(Model.IsSoundEnabled ? "bi-volume-up-fill" : "bi-volume-mute-fill") fs-5"></i>
+                            </label>
+                        </div>
+                        <h3 class="fw-bold text-primary mb-0 mx-auto" style="transform: translateX(-25px);">👤 Profil ve Ayarlar</h3>
+                        <div style="width: 50px;"></div> 
+                    </div>
+
+                    <div class="card-body p-4 mb-2">
+                        @if (ViewBag.SuccessMessage != null)
+                        {
+                            <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+                                <strong>✅ Başarılı!</strong> @ViewBag.SuccessMessage
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+                            </div>
+                        }
+                        @if (ViewBag.ErrorMessage != null)
+                        {
+                            <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+                                <strong>⚠️ Hata!</strong> @ViewBag.ErrorMessage
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+                            </div>
+                        }
+                        
+                        <div class="text-center mb-4">
+                            @if(!string.IsNullOrEmpty(Model.ProfileImagePath))
+                            {
+                                <img src="@Model.ProfileImagePath" class="rounded-circle shadow object-fit-cover mb-3" style="width: 120px; height: 120px;" alt="Profil Fotoğrafı" />
+                            }
+                            else
+                            {
+                                @if(Model.Gender == "Kadın")
+                                {
+                                    <div class="rounded-circle shadow bg-danger bg-opacity-10 text-danger d-flex align-items-center justify-content-center mx-auto mb-3" style="width: 120px; height: 120px; font-size: 4rem;">
+                                        <i class="bi bi-person-standing-dress"></i>
+                                    </div>
+                                }
+                                else if(Model.Gender == "Erkek")
+                                {
+                                    <div class="rounded-circle shadow bg-primary bg-opacity-10 text-primary d-flex align-items-center justify-content-center mx-auto mb-3" style="width: 120px; height: 120px; font-size: 4rem;">
+                                        <i class="bi bi-person-standing"></i>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <div class="rounded-circle shadow bg-secondary bg-opacity-10 text-secondary d-flex align-items-center justify-content-center mx-auto mb-3" style="width: 120px; height: 120px; font-size: 4rem;">
+                                        <i class="bi bi-person"></i>
+                                    </div>
+                                }
+                            }
+                            <div class="mx-auto" style="max-width: 300px;">
+                                <label class="form-label fw-bold text-muted small">Yeni Profil Fotoğrafı</label>
+                                <input asp-for="ProfileImage" class="form-control form-control-sm bg-light" type="file" accept="image/*" />
+                            </div>
+                        </div>
+
+                        <div class="row mb-4">
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold text-muted">Ad</label>
+                                <input type="text" asp-for="Name" class="form-control form-control-lg bg-light" required />
+                            </div>
+                            <div class="col-md-6 mt-3 mt-md-0">
+                                <label class="form-label fw-bold text-muted">Soyad</label>
+                                <input type="text" asp-for="Surname" class="form-control form-control-lg bg-light" required />
+                            </div>
+                        </div>
+
+                        <div class="row mb-4">
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold text-muted">Cinsiyet</label>
+                                <select asp-for="Gender" class="form-select form-select-lg bg-light">
+                                    <option value="">Seçiniz...</option>
+                                    <option value="Erkek">Erkek</option>
+                                    <option value="Kadın">Kadın</option>
+                                    <option value="Belirtmek İstemiyorum">Belirtmek İstemiyorum</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6 mt-3 mt-md-0">
+                                <label class="form-label fw-bold text-muted">Medeni Hal</label>
+                                <select asp-for="MaritalStatus" class="form-select form-select-lg bg-light">
+                                    <option value="">Seçiniz...</option>
+                                    <option value="Bekar">Bekar</option>
+                                    <option value="Evli">Evli</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-bold text-muted">Yaşadığınız Bölge</label>
+                            <select asp-for="Region" class="form-select form-select-lg bg-light">
+                                <option value="">Seçiniz...</option>
+                                <option value="Marmara">Marmara Bölgesi</option>
+                                <option value="Ege">Ege Bölgesi</option>
+                                <option value="Akdeniz">Akdeniz Bölgesi</option>
+                                <option value="İç Anadolu">İç Anadolu Bölgesi</option>
+                                <option value="Karadeniz">Karadeniz Bölgesi</option>
+                                <option value="Doğu Anadolu">Doğu Anadolu Bölgesi</option>
+                                <option value="Güneydoğu Anadolu">Güneydoğu Anadolu Bölgesi</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-5">
+                            <label class="form-label fw-bold text-muted">Maaş / Hesap Kesim Günü</label>
+                            <div class="input-group shadow-sm">
+                                <span class="input-group-text bg-white fw-bold">Her ayın</span>
+                                <input type="number" asp-for="SalaryCycleDay" class="form-control form-control-lg text-center fw-bold text-primary" min="1" max="31" required />
+                                <span class="input-group-text bg-white fw-bold">.günü</span>
+                            </div>
+                            <div class="form-text mt-2 text-muted">
+                                <i class="fs-6">ℹ️</i> Aylık finansal raporlarınız (Gelir/Gider özetleri) bu güne göre hesaplanacaktır.
+                            </div>
+                        </div>
+
+                        <div class="d-grid gap-3">
+                            <button type="submit" class="btn btn-primary btn-lg fw-bold shadow-sm py-3">
+                                💾 Değişiklikleri Kaydet
+                            </button>
+                            <a asp-controller="Account" asp-action="ForgotPassword" class="btn btn-light border text-secondary btn-lg fw-bold py-3 shadow-sm">
+                                <i class="bi bi-shield-lock"></i> Şifremi Değiştir
+                            </a>
+                            <a asp-controller="@(User.IsInRole("Admin") ? "Admin" : "User")" asp-action="Index" class="btn btn-outline-secondary w-100 mt-3">
+                                🏠 Ana Sayfaya Dön
+                            </a>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+    document.addEventListener("DOMContentLoaded", function()  {
+        var soundSwitch = document.getElementById('soundSwitch');
+        var soundIcon = document.getElementById('soundIcon');
+        if(soundSwitch && soundIcon) {
+            function updateIcon() {
+                if(soundSwitch.checked) {
+                    soundIcon.className = 'bi bi-volume-up-fill fs-5';
+                }
+                else {
+                    soundIcon.className = 'bi bi-volume-mute-fill fs-5';
+                }
+            }
+            updateIcon();
+            soundSwitch.addEventListener('change', updateIcon);
+        }
+    });
+</script>

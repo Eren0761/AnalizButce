@@ -1,0 +1,59 @@
+﻿@model AnalizButce.Models.HelpRequest
+@{
+    ViewData["Title"] = "Yardım Sohbeti Başlat";
+}
+<div class="container mt-4">
+    <div class="mb-3">
+        <a asp-controller="User" asp-action="HelpList" class="btn btn-outline-secondary btn-sm px-3 py-2 shadow-sm">
+            <i class="bi bi-arrow-left"></i> Yardım Mesajlarıma Dön
+        </a>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow-lg border-0 rounded-4">
+                <div class="card-header bg-white py-4 border-bottom text-center">
+                    <div class="fs-1 text-primary mb-2">
+                        <i class="bi bi-chat-quote"></i>
+                    </div>
+                    <h4 class="mb-0 text-dark fw-bold">Size Nasıl Yardımcı Olabiliriz?</h4>
+                    <p class="text-muted small mt-1 mb-0">Lütfen karşılaştığınız sorunu veya talebinizi detaylıca yazın.</p>
+                </div>
+
+                <div class="card-body p-4 p-md-5">
+
+                    <form asp-action="CreateHelp" method="post" enctype="multipart/form-data">
+                            @if (!ViewData.ModelState.IsValid)
+                            {
+                                <div class="alert alert-danger shadow-sm mt-3">
+                                    <h6 class="alert-heading fw-bold"><i class="bi bi-exclamation-triangle-fill"></i> Lütfen Hataları Düzeltin:</h6>
+                                    <div asp-validation-summary="All" class="mb-0 text-danger small"></div>
+                                </div>
+                            }
+                        <div class="mb-4">
+                            <label class="form-label fw-bold text-secondary">Sohbet Konusu</label>
+                            <input type="text" asp-for="Title" class="form-control form-control-lg bg-light" placeholder="Örn: Aylık özet ekranında hata alıyorum" required maxlength="100" />
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-bold text-secondary">Mesajınız / Sorununuz</label>
+                            <textarea asp-for="Description" class="form-control form-control-lg bg-light" rows="5" placeholder="Lütfen detayları buraya yazınız..." required></textarea>
+                        </div>
+
+                        <div class="mb-5">
+                            <label class="form-label fw-bold text-secondary">Ekran Görüntüsü (İsteğe Bağlı)</label>
+                            <input type="file" name="foto" class="form-control form-control-lg bg-light" accept="image/*" />
+                        </div>
+
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-primary btn-lg fw-bold py-3 shadow">
+                                <i class="bi bi-send me-2"></i> Yardım Sohbetini Başlat
+                            </button>
+                        </div>
+
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

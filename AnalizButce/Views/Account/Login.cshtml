@@ -1,0 +1,67 @@
+﻿@model AnalizButce.ViewModels.LoginViewModels
+@{
+    ViewData["Title"] = "Giriş Yap";
+}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-5">
+            @if (TempData["SuccessMessage"] != null)
+            {
+                <div id="successAlert" class="alert alert-success alert-dismissible fade show text-center shadow-sm mb-4" role="alert">
+                    <strong>Başarılı!</strong> @TempData["SuccessMessage"]
+                    <div class="mt-2 text-dark small">
+                        Bu bildirim <span id="countdown">5</span> saniye içerisinde kapanacaktır...
+                    </div>
+                </div>
+                <script>
+                                let seconds = 5;
+                                const countdownElement = document.getElementById('countdown');
+                                const timer = setInterval(function() {
+                                    seconds--;
+                                    if (countdownElement) {
+                                        countdownElement.innerText = seconds;
+                                    }
+                                    if (seconds <= 0) {
+                                        clearInterval(timer);
+                                    }
+                                }, 1000);
+                                setTimeout(function() {
+                                    var alertElement = document.getElementById('successAlert');
+                                    if (alertElement) {
+                                        var alert = new bootstrap.Alert(alertElement);
+                                        alert.close();
+                                    }
+                                }, 5000);
+                </script>
+            }
+            <div class="card shadow-lg border-0 rounded-4">
+                <div class="card-header text-white border-0 rounded-top-4 py-3" style="background: linear-gradient(135deg, #1cc88a, #13855c);">
+                    <h4 class="mb-0 text-center fw-bold">Sisteme Giriş</h4>
+                </div>
+                <div class="card-body p-4">
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                    <form asp-action="Login" method="post">
+                        <div class="mb-3">
+                            <label class="form-label fw-bold text-secondary">E-Posta Adresi</label>
+                            <input asp-for="Email" class="form-control form-control-lg bg-light border-0 shadow-sm" type="email" placeholder="E-posta adresinizi giriniz." />
+                            <span asp-validation-for="Email" class="text-danger"></span>
+                        </div>
+                        <div class="mb-4">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <label class="form-label fw-bold text-secondary mb-0">Şifre</label>
+                                <a asp-controller="Account" asp-action="ForgotPassword" class="text-decoration-none small text-success fw-bold">Şifremi Unuttum</a>
+                            </div>
+                            <input asp-for="Password" class="form-control form-control-lg bg-light border-0 shadow-sm" type="password" placeholder="Şifrenizi giriniz" />
+                            <span asp-validation-for="Password" class="text-danger"></span>
+                        </div>
+                        <button type="submit" class="btn btn-success btn-lg w-100 rounded-pill shadow fw-bold mt-2">Giriş Yap</button>
+                    </form>
+                </div>
+                <div class="card-footer text-center border-0 bg-white pb-4 rounded-bottom-4">
+                    <span class="text-muted">Hesabınız yok mu?</span> <a asp-controller="Account" asp-action="Register" class="text-success fw-bold text-decoration-none">Hemen Üye Olun</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

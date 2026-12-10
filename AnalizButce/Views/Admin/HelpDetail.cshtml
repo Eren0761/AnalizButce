@@ -1,0 +1,176 @@
+﻿@model AnalizButce.Models.HelpRequest
+@{
+    ViewData["Title"] = "Yardım Sohbeti Yönetimi";
+}
+<div class="container mt-4">
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger shadow-sm fw-bold">
+            <i class="bi bi-exclamation-triangle-fill"></i> @TempData["ErrorMessage"]
+        </div>
+    }
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success shadow-sm fw-bold">
+            <i class="bi bi-check-circle-fill"></i> @TempData["SuccessMessage"]
+        </div>
+    }
+
+    <div class="mb-3 d-flex justify-content-between align-items-center">
+        <a asp-controller="Admin" asp-action="HelpRequests" class="btn btn-outline-secondary btn-sm px-3 py-2 shadow-sm">
+            <i class="bi bi-arrow-left"></i> Taleplere Dön
+        </a>
+        
+        @if (!Model.IsResolved)
+        {
+            <form id="resolveForm" asp-controller="Admin" asp-action="ResolveRequest" method="post" class="d-inline">
+                <input type="hidden" name="requestId" value="@Model.Id" />
+                <button type="button" class="btn btn-success fw-bold" onclick="confirmResolve()">
+                    <i class="bi bi-check2-all"></i> Çözüldü Olarak İşaretle
+                </button>
+            </form>
+        }
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <div class="card shadow-lg border-0 rounded-4 d-flex flex-column" style="height: 75vh;">
+                
+                <div class="card-header bg-dark text-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="mb-0 fw-bold">@Model.Title</h5>
+                        <small class="text-white-50">
+                            <i class="bi bi-person"></i> @Model.User.Name @Model.User.Surname | @Model.User.Email
+                        </small>
+                    </div>
+                    <div>
+                        @if (Model.IsResolved)
+                        {
+                            <span class="badge bg-success rounded-pill px-3 py-2">Çözüldü Kapalı</span>
+                        }
+                    </div>
+                </div>
+
+                <div class="card-body p-4" id="chatBody" style="overflow-y: auto; background-color: #f8f9fa;">
+                    <div class="d-flex justify-content-start mb-4">
+                        <div class="p-3 rounded-4 shadow-sm bg-white border" style="max-width: 75%; border-bottom-left-radius: 0 !important;">
+                            <div class="fw-bold text-dark mb-1 small"><i class="bi bi-person-fill"></i> @Model.User.Name (Kullanıcı)</div>
+                            <p class="mb-1 text-dark">@Model.Description</p>
+                            @if (!string.IsNullOrEmpty(Model.ImagePath))
+                            {
+                                <img src="@Model.ImagePath" class="img-fluid rounded mt-2 shadow-sm" style="max-height: 250px;" />
+                            }
+                            <div class="text-end text-muted small mt-1" style="font-size: 0.75rem;">
+                                @Model.CreatedTime.ToString("dd MMM HH:mm")
+                            </div>
+                        </div>
+                    </div>
+
+                    @if (Model.Messages != null && Model.Messages.Any())
+                    {
+                        foreach (var msg in Model.Messages.OrderBy(m => m.CreatedTime))
+                        {
+                            if (msg.IsAdminReply)
+                            {
+                                <div class="d-flex justify-content-end mb-4">
+                                    <div class="p-3 rounded-4 shadow-sm bg-primary text-white" style="max-width: 75%; border-bottom-right-radius: 0 !important;">
+                                        <p class="mb-1">@msg.MessageText</p>
+                                        @if (!string.IsNullOrEmpty(msg.ImagePath))
+                                        {
+                                            <img src="@msg.ImagePath" class="img-fluid rounded mt-2 shadow-sm" style="max-height: 250px;" />
+                                        }
+                                        <div class="text-end text-white-50 small mt-1" style="font-size: 0.75rem;">
+                                            @msg.CreatedTime.ToString("dd MMM HH:mm")
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="d-flex justify-content-start mb-4">
+                                    <div class="p-3 rounded-4 shadow-sm bg-white border" style="max-width: 75%; border-bottom-left-radius: 0 !important;">
+                                        <div class="fw-bold text-dark mb-1 small"><i class="bi bi-person-fill"></i> @Model.User.Name</div>
+                                        <p class="mb-1 text-dark">@msg.MessageText</p>
+                                        @if (!string.IsNullOrEmpty(msg.ImagePath))
+                                        {
+                                            <img src="@msg.ImagePath" class="img-fluid rounded mt-2 shadow-sm" style="max-height: 250px;" />
+                                        }
+                                        <div class="text-end text-muted small mt-1" style="font-size: 0.75rem;">
+                                            @msg.CreatedTime.ToString("dd MMM HH:mm")
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                        }
+                    }
+                </div>
+
+                <div class="card-footer bg-white border-top p-3">
+                    @if (Model.IsResolved)
+                    {
+                        <div class="text-center text-muted py-2 fw-semibold">
+                            <i class="bi bi-lock-fill text-success"></i> Konu çözüldüğü için yeni mesaja kapatılmıştır.
+                        </div>
+                    }
+                    else
+                    {
+                        <form asp-action="SendMessage" method="post" enctype="multipart/form-data" class="d-flex align-items-center">
+                            <input type="hidden" name="requestId" value="@Model.Id" />
+                            
+                            <label class="btn btn-light rounded-circle me-2 p-2 shadow-sm text-secondary border hover-bg-secondary" title="Fotoğraf Ekle" style="width: 45px; height: 45px; display: flex; align-items: center; justify-content: center; cursor: pointer;">
+                                <i class="bi bi-paperclip fs-5"></i>
+                                <input type="file" name="foto" accept="image/*" class="d-none" />
+                            </label>
+                            
+                            <input type="text" name="messageText" class="form-control rounded-pill px-4 py-2 me-2 bg-light border-0 shadow-sm" placeholder="Kullanıcıya yanıt yazın..." required autocomplete="off" />
+                            
+                            <button type="submit" class="btn btn-primary rounded-circle shadow p-2" title="Gönder" style="width: 45px; height: 45px; display: flex; align-items: center; justify-content: center;">
+                                <i class="bi bi-send-fill fs-5 ms-1"></i>
+                            </button>
+                        </form>
+                    }
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function confirmResolve() {
+            Swal.fire({
+                title: 'Emin misiniz?',
+                text: "Bu talebi çözüldü olarak işaretleyip sohbeti kapatmak istediğinize emin misiniz?",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#198754',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: 'Tamam',
+                cancelButtonText: 'İptal',
+                background: '#f8f9fa',
+                borderRadius: '15px',
+                reverseButtons: true
+            }).then((result) => {
+                if(result.isConfirmed) {
+                    document.getElementById('resolveForm').submit();
+                }
+            })
+        }
+        document.addEventListener("DOMContentLoaded", function() {
+            var chatBody = document.getElementById("chatBody");
+            chatBody.scrollTop = chatBody.scrollHeight; 
+
+            setInterval(function() {
+                var isScrolledToBottom = Math.abs((chatBody.scrollHeight - chatBody.scrollTop) - chatBody.clientHeight) <= 15;
+
+                $("#chatBody").load(location.href + " #chatBody > *", function() {
+                    if (isScrolledToBottom) {
+                        chatBody = document.getElementById("chatBody");
+                        chatBody.scrollTop = chatBody.scrollHeight; 
+                    }
+                });
+            }, 3000);
+        });
+    </script>
+}

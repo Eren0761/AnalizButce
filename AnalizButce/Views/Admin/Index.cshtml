@@ -1,0 +1,65 @@
+﻿@{
+    ViewData["Title"] = "Yönetici Paneli";
+}
+<div class="container mt-4">
+    <div class="mb-5">
+        <h2 class="fw-bold text-dark">Yönetici Paneli</h2>
+        <p class="text-muted">Hoş geldin, <span class="text-primary fw-bold">Admin</span>. Bu sayfa senin için tasarlandı.</p>
+    </div>
+    <div class="row g-4 justify-content-center">
+        <div class="col-md-6">
+            <a asp-controller="Admin" asp-action="Demographics" class="text-decoration-none text-dark">
+            <div class="card border-0 shadow-sm rounded-4 h-100 p-3 hover-effect">
+                <div class="card-body d-flex align-items-center">
+                    <div class="bg-light rounded-circle p-3 d-flex justify-content-center align-items-center me-4" style="width: 70px; height: 70px;">
+                        <i class="bi bi-bar-chart-line fs-2 text-info"></i>
+                    </div>
+                    <div>
+                        <h5 class="fw-bold mb-1">Demografik Grafikler</h5>
+                        <span class="text-muted small">Kullanıcı istatistiklerini ve sistem verilerini inceleyin.</span>
+                    </div>
+                </div>
+            </div>
+            </a>
+        </div>
+        <div class="col-md-6">
+            <a asp-controller="Admin" asp-action="HelpRequests" class="text-decoration-none text-dark">
+                <div class="card border-0 shadow-sm rounded-4 h-100 p-3 hover-effect">
+                    <div class="card-body d-flex align-items-center">
+                        <div class="bg-light rounded-circle p-3 d-flex justify-content-center align-items-center me-4" style="width: 70px; height: 70px;">
+                            <i class="bi bi-envelope-paper fs-2 text-warning"></i>
+                        </div>
+                        <div>
+                            <h5 class="fw-bold mb-1">Yardım İstekleri</h5>
+                            <span class="text-muted small">Kullanıcılardan gelen yardım isteklerini görüntüleyin, yönetin ve yanıtlayın.</span>
+                        </div>
+                    </div>
+                </div>
+            </a>
+        </div>
+        <div class="col-md-6">
+            <a asp-controller="Admin" asp-action="UserList" class="text-decoration-none text-dark">
+                <div class="card border-0 shadow-sm rounded-4 h-100 p-3 hover-effect">
+                    <div class="card-body d-flex align-items-center">
+                        <div class="bg-light rounded-circle p-3 d-flex justify-content-center align-items-center me-4" style="width: 70px; height: 70px;">
+                            <i class="bi bi-people fs-2 text-success"></i>
+                        </div>
+                        <div>
+                            <h5 class="fw-bold mb-1">Kullanıcı Listesi</h5>
+                            <span class="text-muted small">Sisteme kayıtlı kullanıcıları görüntüleyin, düzenleyin ve silin.</span>
+                        </div>
+                    </div>
+                </div>
+            </a>
+        </div>
+    </div>
+</div>
+<style>
+    .hover-effect {
+        transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+    }
+    .hover-effect:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 .5rem 1rem rgba(0,0,0,.15)!important;
+    }
+</style>

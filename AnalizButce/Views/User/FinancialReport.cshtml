@@ -1,0 +1,414 @@
+﻿@model AnalizButce.Models.ReportViewModel
+@using System.Text.Json
+@{
+    ViewData["Title"] = "Finansal Geçmiş";
+}
+
+<div class="container mt-4">
+    @if (TempData["ExcelWarning"] != null)
+    {
+        <div class="alert alert-warning alert-dismissible fade show shadow-sm border-warning border-start border-4 mb-4" role="alert">
+            <i class="bi bi-exclamation-triangle-fill text-warning me-2 fs-5"></i>
+            <span class="fw-semibold text-dark">@TempData["ExcelWarning"]</span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+        </div>
+    }
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold text-dark">Finansal Geçmiş</h2>
+        <div class="d-flex gap-2">
+            <button type="button" onclick="downloadPdfReport(this)" class="btn btn-danger shadow-sm text-nowrap">
+                <i class="bi bi-file-earmark-pdf"></i> PDF
+            </button>
+            <a href="@Url.Action("ExportToExcel", "Expense", new { startDate = Model.StartDate?.ToString("yyyy-MM-dd"), endDate = Model.EndDate?.ToString("yyyy-MM-dd") })" class="btn btn-success shadow-sm text-nowrap">
+                <i class="bi bi-file-earmark-excel"></i> Excel
+            </a>
+            <a href="@Url.Action("Index", "User")" class="btn btn-outline-secondary shadow-sm">
+                <i class="bi bi-arrow-left"></i> Ana Sayfa
+            </a>
+        </div>
+    </div>
+
+    @if (ViewBag.DateError != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+            <strong>⚠️ Lütfen Dikkat:</strong> @ViewBag.DateError
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+        </div>
+    }
+
+    <div id="pdfContainer" class="p-2 bg-white rounded">
+        <div class="card shadow-sm mb-4 border-0">
+            <div class="card-body bg-light rounded">
+                <form method="get" asp-action="FinancialReport" asp-controller="User">
+                    <div class="row align-items-end">
+
+                        <div class="col-md-5 mb-3 mb-md-0">
+                            <label class="form-label fw-bold text-muted small">Hızlı Filtreler</label>
+                            <div class="btn-group w-100" role="group">
+                                <button type="submit" name="filter" value="thisMonth" class="btn btn-outline-primary @(Model.SelectedFilter == "thisMonth" ? "active" : "")">Bu Ay</button>
+                                <button type="submit" name="filter" value="last3Months" class="btn btn-outline-primary @(Model.SelectedFilter == "last3Months" ? "active" : "")">Son 3 Ay</button>
+                                <button type="submit" name="filter" value="last6Months" class="btn btn-outline-primary @(Model.SelectedFilter == "last6Months" ? "active" : "")">Son 6 Ay</button>
+                                <button type="submit" name="filter" value="thisYear" class="btn btn-outline-primary @(Model.SelectedFilter == "thisYear" ? "active" : "")">Bu Yıl</button>
+                            </div>
+                        </div>
+
+                        <div class="col-md-5 mb-3 mb-md-0">
+                            <label class="form-label fw-bold text-muted small">Özel Tarih Aralığı</label>
+                            <div class="input-group">
+                                <input type="date" name="startDate" class="form-control" value="@Model.StartDate?.ToString("yyyy-MM-dd")">
+                                <span class="input-group-text bg-white">-</span>
+                                <input type="date" name="endDate" class="form-control" value="@Model.EndDate?.ToString("yyyy-MM-dd")">
+                            </div>
+                        </div>
+
+                        <div class="col-md-2">
+                            <button type="submit" name="filter" value="custom" class="btn btn-primary px-4 shadow-sm w-100">
+                                <i class="bi bi-search"></i> Filtrele
+                            </button>
+                        </div>
+
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="row mb-4">
+            <div class="col-md-4">
+                <div class="card border-success shadow-sm h-100">
+                    <div class="card-body d-flex flex-column justify-content-center">
+                        <p class="text-muted mb-1 small">Toplam Gelir</p>
+                        <h3 class="text-success fw-bold mb-0">+ @Model.TotalIncome.ToString("N2") ₺</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card border-danger shadow-sm h-100">
+                    <div class="card-body d-flex flex-column justify-content-center">
+                        <p class="text-muted mb-1 small">Toplam Gider</p>
+                        <h3 class="text-danger fw-bold mb-0">- @Model.TotalExpense.ToString("N2") ₺</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card border-primary shadow-sm h-100">
+                    <div class="card-body d-flex flex-column justify-content-center">
+                        <p class="text-muted mb-1 small">Net Durum / Bakiye</p>
+                        <h3 class="text-primary fw-bold mb-0">@Model.NetBalance.ToString("N2") ₺</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row mb-4">
+            <div class="col-md-6 mb-4 mb-md-0">
+                <div class="card shadow-sm border-0 h-100">
+                    <div class="card-header bg-white fw-bold py-3 text-success">
+                        📈 Gelir Kategori Dağılımı
+                    </div>
+                    <div class="card-body d-flex align-items-center justify-content-center">
+                        <canvas id="incomePieChart" style="max-height: 300px;"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="card shadow-sm border-0 h-100">
+                    <div class="card-header bg-white fw-bold py-3 text-danger">
+                        📉 Gider Kategori Dağılımı
+                    </div>
+                    <div class="card-body d-flex align-items-center justify-content-center">
+                        <canvas id="expensePieChart" style="max-height: 300px;"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card shadow-sm border-0 h-100">
+                    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                        <span class="fw-bold text-primary">📊 Gelir ve Gider Analizi</span>
+                        <div class="btn-group btn-group-sm" role="group">
+                            <button type="button" class="btn btn-outline-primary active" id="btnBarChart">Sütun</button>
+                            <button type="button" class="btn btn-outline-primary" id="btnLineChart">Çizgi</button>
+                        </div>
+                    </div>
+                    <div class="card-body d-flex align-items-center justify-content-center">
+                        <canvas id="trendChart" style="max-height: 350px; width: 100%;"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="card shadow-sm border-0 mb-4">
+                    <div class="card-header bg-white fw-bold py-3 d-flex justify-content-between align-items-center">
+                        <span>📑 İşlem Geçmişi</span>
+                        <span class="badge bg-primary rounded-pill">@ViewBag.TotalRecordsCount Kayıt</span>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th class="ps-4">Tarih</th>
+                                        <th>Kategori</th>
+                                        <th>Açıklama</th>
+                                        <th class="text-end pe-4">Tutar</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @if (Model.Records != null && Model.Records.Any())
+                                    {
+                                        foreach (var item in Model.Records)
+                                        {
+                                            <tr>
+                                                <td class="ps-4">@item.Date.ToString("dd MMM yyyy")</td>
+                                                <td>
+                                                    <span class="badge @(item.Category.IsIncome ? "bg-success" : "bg-danger")">
+                                                        @item.Category.Name
+                                                    </span>
+                                                </td>
+                                                <td class="text-muted">
+                                                    @(string.IsNullOrWhiteSpace(item.Description) ? "-" : item.Description)
+                                                </td>
+                                                <td class="text-end fw-bold pe-4 @(item.Category.IsIncome ? "text-success" : "text-danger")">
+                                                    @(item.Category.IsIncome ? "+" : "-") @item.Amount.ToString("N2") ₺
+                                                </td>
+                                            </tr>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <tr>
+                                            <td colspan="4" class="text-center text-muted py-5">
+                                                <i class="fs-4 mb-2 d-block">📂</i>
+                                                <em>Seçili tarih aralığında hiçbir kayıt bulunamadı.</em>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    @if (ViewBag.TotalPages > 1)
+                    {
+                        <div class="card-footer bg-white border-0 py-4">
+                            <nav aria-label="Sayfa Gezinme">
+                                <ul class="pagination justify-content-center mb-0">
+                                    <li class="page-item @(ViewBag.CurrentPage == 1 ? "disabled" : "")">
+                                        <a class="page-link shadow-none @(ViewBag.CurrentPage == 1 ? "bg-white text-muted border-light" : "bg-white text-dark") rounded-start-pill px-3"
+                                           asp-route-page="@(ViewBag.CurrentPage - 1)"
+                                           asp-route-filter="@Model.SelectedFilter"
+                                           asp-route-startDate="@Model.StartDate?.ToString("yyyy-MM-dd")"
+                                           asp-route-endDate="@Model.EndDate?.ToString("yyyy-MM-dd")"
+                                           style="outline: none;">
+                                            <i class="bi bi-chevron-left me-1"></i> Önceki
+                                        </a>
+                                    </li>
+
+                                    @for (int i = 1; i <= ViewBag.TotalPages; i++)
+                                    {
+                                        <li class="page-item @(i == ViewBag.CurrentPage ? "active" : "")">
+                                            <a class="page-link shadow-none @(i == ViewBag.CurrentPage ? "bg-primary border-primary text-white" : "bg-white text-dark")"
+                                               asp-route-page="@i"
+                                               asp-route-filter="@Model.SelectedFilter"
+                                               asp-route-startDate="@Model.StartDate?.ToString("yyyy-MM-dd")"
+                                               asp-route-endDate="@Model.EndDate?.ToString("yyyy-MM-dd")"
+                                               style="outline: none;">@i</a>
+                                        </li>
+                                    }
+
+                                    <li class="page-item @(ViewBag.CurrentPage == ViewBag.TotalPages ? "disabled" : "")">
+                                        <a class="page-link shadow-none @(ViewBag.CurrentPage == ViewBag.TotalPages ? "bg-white text-muted border-light" : "bg-white text-dark") rounded-end-pill px-3"
+                                           asp-route-page="@(ViewBag.CurrentPage + 1)"
+                                           asp-route-filter="@Model.SelectedFilter"
+                                           asp-route-startDate="@Model.StartDate?.ToString("yyyy-MM-dd")"
+                                           asp-route-endDate="@Model.EndDate?.ToString("yyyy-MM-dd")"
+                                           style="outline: none;">
+                                            Sonraki <i class="bi bi-chevron-right ms-1"></i>
+                                        </a>
+                                    </li>
+                                </ul>
+                            </nav>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    @{
+        object chartData = new List<object>();
+
+        if (Model.Records != null && Model.Records.Any())
+        {
+            chartData = Model.Records.Select(r => new
+            {
+                CategoryName = r.Category.Name,
+                IsIncome = r.Category.IsIncome,
+                Amount = r.Amount,
+                Date = r.Date.ToString("dd MMM yyyy")
+            }).ToList();
+        }
+
+        var jsonChartData = Html.Raw(System.Text.Json.JsonSerializer.Serialize(chartData));
+    }
+
+    <script>
+        function downloadPdfReport() {
+            const reportContainer = document.getElementById('pdfContainer');
+
+            html2canvas(reportContainer, { scale: 2, backgroundColor: '#f8f9fc', useCORS: true }).then((canvas) => {
+                const imgData = canvas.toDataURL('image/png');
+
+                const { jsPDF } = window.jspdf;
+                const pdf = new jsPDF('p', 'mm', 'a4');
+
+                const pdfWidth = pdf.internal.pageSize.getWidth();
+                const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
+
+                pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
+                pdf.save('AnalizButce_Rapor.pdf');
+            }).catch(err => {
+                console.error("PDF Hatası:", err);
+                alert("PDF oluşturulurken bir hata oluştu.");
+            });
+        }
+                document.addEventListener("DOMContentLoaded", function() {
+                    const rawData = @Html.Raw(ViewBag.ChartDataJson ?? "[]");
+
+                    if (!rawData || rawData.length === 0) return;
+
+                    const colorPalette = [
+                        '#4e73df', '#1cc88a', '#36b9cc', '#f6c23e', '#e74a3b',
+                        '#858796', '#5a5c69', '#2e59d9', '#17a673', '#2c9faf'
+                    ];
+
+                    let incomeData = {};
+                    let expenseData = {};
+
+                    rawData.forEach(item => {
+                        if (item.IsIncome) {
+                            incomeData[item.CategoryName] = (incomeData[item.CategoryName] || 0) + item.Amount;
+                        } else {
+                            expenseData[item.CategoryName] = (expenseData[item.CategoryName] || 0) + item.Amount;
+                        }
+                    });
+
+                    const ctxIncome = document.getElementById('incomePieChart');
+                    if (ctxIncome && Object.keys(incomeData).length > 0) {
+                        new Chart(ctxIncome, {
+                            type: 'doughnut',
+                            data: {
+                                labels: Object.keys(incomeData),
+                                datasets: [{
+                                    data: Object.values(incomeData),
+                                    backgroundColor: colorPalette,
+                                    borderWidth: 2,
+                                    hoverOffset: 5
+                                }]
+                            },
+                            options: { responsive: true, maintainAspectRatio: false }
+                        });
+                    }
+
+                    const ctxExpense = document.getElementById('expensePieChart');
+                    if (ctxExpense && Object.keys(expenseData).length > 0) {
+                        new Chart(ctxExpense, {
+                            type: 'doughnut',
+                            data: {
+                                labels: Object.keys(expenseData),
+                                datasets: [{
+                                    data: Object.values(expenseData),
+                                    backgroundColor: colorPalette.slice().reverse(),
+                                    borderWidth: 2,
+                                    hoverOffset: 5
+                                }]
+                            },
+                            options: { responsive: true, maintainAspectRatio: false }
+                        });
+                    }
+
+                    let trendData = {};
+
+                    rawData.forEach(item => {
+                        if (!trendData[item.Date]) {
+                            trendData[item.Date] = { income: 0, expense: 0 };
+                        }
+                        if (item.IsIncome) {
+                            trendData[item.Date].income += item.Amount;
+                        } else {
+                            trendData[item.Date].expense += item.Amount;
+                        }
+                    });
+
+                    const sortedDates = Object.keys(trendData).reverse();
+                    const incomes = sortedDates.map(date => trendData[date].income);
+                    const expenses = sortedDates.map(date => trendData[date].expense);
+
+                    const ctxTrend = document.getElementById('trendChart');
+                    let trendChart;
+
+                    if (ctxTrend && sortedDates.length > 0) {
+                        trendChart = new Chart(ctxTrend, {
+                            type: 'bar',
+                            data: {
+                                labels: sortedDates,
+                                datasets: [
+                                    {
+                                        label: 'Gelir',
+                                        data: incomes,
+                                        backgroundColor: 'rgba(28, 200, 138, 0.8)',
+                                        borderColor: '#1cc88a',
+                                        borderWidth: 1,
+                                        tension: 0.3
+                                    },
+                                    {
+                                        label: 'Gider',
+                                        data: expenses,
+                                        backgroundColor: 'rgba(231, 74, 59, 0.8)',
+                                        borderColor: '#e74a3b',
+                                        borderWidth: 1,
+                                        tension: 0.3
+                                    }
+                                ]
+                            },
+                            options: {
+                                responsive: true,
+                                maintainAspectRatio: false,
+                                scales: {
+                                    y: { beginAtZero: true }
+                                }
+                            }
+                        });
+                    }
+
+                    const btnBar = document.getElementById('btnBarChart');
+                    const btnLine = document.getElementById('btnLineChart');
+
+                    if (btnBar && btnLine && trendChart) {
+                        btnBar.addEventListener('click', function() {
+                            trendChart.config.type = 'bar';
+                            trendChart.update();
+                            btnBar.classList.add('active');
+                            btnLine.classList.remove('active');
+                        });
+
+                        btnLine.addEventListener('click', function() {
+                            trendChart.config.type = 'line';
+                            trendChart.update();
+                            btnLine.classList.add('active');
+                            btnBar.classList.remove('active');
+                        });
+                    }
+                });
+    </script>
+}

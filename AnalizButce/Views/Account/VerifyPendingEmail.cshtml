@@ -1,0 +1,54 @@
+﻿@{
+    ViewData["Title"] = "E-Posta Güncelleme Onayı";
+}
+<div class="container mt-5 mb-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6 col-lg-5">
+            <div class="card shadow-lg border-0 rounded-4">
+                <div class="card-header border-0 rounded-top-4 py-4" style="background: linear-gradient(135deg, #fd7e14, #d35400);">
+                    <div class="text-center">
+                        <i class="bi bi-envelope-exclamation text-white" style="font-size: 3rem;"></i>
+                        <h4 class="mb-0 text-white mt-2 fw-bold">E-Posta Güncelleme Onayı</h4>
+                    </div>
+                </div>
+                <div class="card-body p-4 p-md-5">
+                    <div class="text-center mb-4">
+                        <p class="text-muted fs-5">Hesabınıza ait e-posta adresi güncellenmiştir. Onaylamak için <strong class="text-dark">yeni e-posta</strong> adresinize gönderdiğimiz 6 haneli kodu giriniz.</p>
+                    </div>
+                    @if (!ViewData.ModelState.IsValid)
+                    {
+                        <div class="alert alert-danger rounded-3 shadow-sm">
+                            <div asp-validation-summary="All" class="mb-0 text-danger"></div>
+                        </div>
+                    }
+
+                    <form asp-action="VerifyPendingEmail" method="post">
+                        <div class="mb-4">
+                            <label class="form-label fw-bold text-secondary">Doğrulama Kodu</label>
+                            <input type="text" name="code" class="form-control form-control-lg bg-light border-0 shadow-sm rounded-3 text-center fs-3 letter-spacing-3 fw-bold" style="color: #fd7e14;" placeholder="_ _ _ _ _ _" maxlength="6" required autocomplete="off" />
+                        </div>
+                        <div class="d-grid mt-4">
+                            <button type="submit" class="btn btn-lg fw-bold py-3 shadow-sm rounded-pill text-white mb-3" style="background-color: #fd7e14; border-color: #fd7e14;">
+                                <i class="bi bi-shield-check me-2"></i> Kodu Doğrula ve E-Posta Adresini Güncelle
+                            </button>
+                        </div>
+                    </form>
+
+                    <form asp-action="CancelPendingEmail" method="post">
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-outline-secondary btn-lg fw-bold py-3 shadow-sm rounded-pill">
+                                <i class="bi bi-arrow-left-circle me-2"></i> İptal Et (Eski E-Posta Adresimle Devam Et)
+                            </button>
+                        </div>
+                    </form>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<style>
+    .letter-spacing-3 {
+        letter-spacing: 8px;
+    }
+</style>

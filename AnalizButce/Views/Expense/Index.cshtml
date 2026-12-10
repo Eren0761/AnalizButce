@@ -1,0 +1,254 @@
+﻿@model IEnumerable<AnalizButce.Models.Expense>
+@{
+    ViewData["Title"] = "Harcama Geçmişi";
+
+    var totalIncome = (decimal)(ViewBag.TotalIncome ?? 0m);
+    var totalExpense = (decimal)(ViewBag.TotalExpense ?? 0m);
+    var balance = totalIncome - totalExpense;
+}
+
+<div class="container mt-5">
+    @if (TempData["ExcelWarning"] != null)
+    {
+        <div class="alert alert-warning alert-dismissible fade show shadow-sm border-warning border-start border-4 mb-4" role="alert">
+            <i class="bi bi-exclamation-triangle-fill text-warning me-2 fs-5"></i>
+            <span class="fw-semibold text-dark">@TempData["ExcelWarning"]</span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+        </div>
+    }
+    <div id="pdfContainer">
+    <div class="row justify-content-center mb-4">
+        <div class="col-md-10">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <div class="card border-0 shadow-sm rounded-4 p-3 bg-white border-start border-success border-4">
+                        <div class="d-flex align-items-center justify-content-between">
+                            <div>
+                                <span class="text-muted small fw-semibold">Toplam Gelir</span>
+                                <h4 class="text-success fw-bold mb-0 mt-1">+ @totalIncome.ToString("N2") ₺</h4>
+                            </div>
+                            <div class="fs-2 text-success opacity-75">
+                                <i class="bi bi-arrow-down-left-circle"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="card border-0 shadow-sm rounded-4 p-3 bg-white border-start border-danger border-4">
+                        <div class="d-flex align-items-center justify-content-between">
+                            <div>
+                                <span class="text-muted small fw-semibold">Toplam Gider</span>
+                                <h4 class="text-danger fw-bold mb-0 mt-1">- @totalExpense.ToString("N2") ₺</h4>
+                            </div>
+                            <div class="fs-2 text-danger opacity-75">
+                                <i class="bi bi-arrow-up-right-circle"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="card border-0 shadow-sm rounded-4 p-3 bg-white border-start @(balance >= 0 ? "border-primary" : "border-warning") border-4">
+                        <div class="d-flex align-items-center justify-content-between">
+                            <div>
+                                <span class="text-muted small fw-semibold">Net Durum / Bakiye</span>
+                                <h4 class="@(balance >= 0 ? "text-primary" : "text-warning") fw-bold mb-0 mt-1">
+                                    @balance.ToString("N2") ₺
+                                </h4>
+                            </div>
+                            <div class="fs-2 @(balance >= 0 ? "text-primary" : "text-warning") opacity-75">
+                                <i class="bi bi-wallet2"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <div class="card shadow-lg border-0 rounded-4">
+
+                <div class="card-header bg-white py-4 border-bottom d-flex justify-content-between align-items-center">
+                    <div class="d-flex align-items-center">
+                        <a asp-controller="User" asp-action="Index" class="text-secondary text-decoration-none me-3" title="Ana Panele Dön">
+                            <i class="bi bi-arrow-left fs-3"></i>
+                        </a>
+                        <h4 class="mb-0 text-dark fw-bold">📋 Harcama Geçmişim</h4>
+                    </div>
+                    <div>
+                        <small class="text-muted d-block mt-1">📅 @ViewBag.CycleStart - @ViewBag.CycleEnd</small>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="button" onclick="downloadPdfReport(this)" class="btn btn-danger fw-bold shadow-sm">
+                            <i class="bi bi-file-earmark-pdf"></i> PDF
+                        </button>
+                    <a asp-controller="Expense" asp-action="ExportToExcel" class="btn btn-success fw-bold shadow-sm">
+                        <i class="bi bi-file-earmark-excel"></i> Excel
+                    </a>
+                    <a asp-controller="Expense" asp-action="Add" class="btn btn-primary fw-bold shadow-sm">
+                        <i class="bi bi-plus-lg"></i> Yeni Kayıt
+                    </a>
+                    </div>
+                </div>
+
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover table-borderless align-middle mb-0">
+                            <thead class="table-light text-secondary">
+                                <tr>
+                                    <th class="py-3 ps-4">Tarih</th>
+                                    <th>Kategori</th>
+                                    <th>Açıklama</th>
+                                    <th class="text-end">Tutar</th>
+                                    <th class="text-center pe-4">İşlemler</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (!Model.Any())
+                                {
+                                    <tr>
+                                        <td colspan="5" class="text-center py-5">
+                                            <div class="py-4">
+                                                <i class="bi bi-receipt display-1 text-muted opacity-25 mb-3 d-block"></i>
+                                                <h5 class="fw-bold text-dark mb-2">Henüz Kayıt Yok</h5>
+                                                <p class="text-muted mb-4">Finansal hareketlerinizi takip etmek için ilk verinizi ekleyin.</p>
+                                                <a asp-controller="Expense" asp-action="Add" class="btn btn-outline-primary rounded-pill px-4">
+                                                    İlk Kaydı Oluştur
+                                                </a>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                                else
+                                {
+                                    foreach (var item in Model)
+                                    {
+                                        <tr class="border-bottom">
+                                            <td class="ps-4 text-muted fw-semibold">
+                                                @item.Date.ToString("dd MMM yyyy")
+                                            </td>
+                                            <td>
+                                                <span class="fw-bold text-dark">@item.Category?.Name</span>
+                                            </td>
+                                            <td class="text-muted">
+                                                @(string.IsNullOrEmpty(item.Description) ? "-" : item.Description)
+                                            </td>
+                                            <td class="text-end">
+                                                @if (item.Category != null && item.Category.IsIncome)
+                                                {
+                                                    <span class="badge bg-success rounded-pill px-3 py-2 fs-6 shadow-sm">
+                                                        + @item.Amount.ToString("N2") ₺
+                                                    </span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge bg-danger rounded-pill px-3 py-2 fs-6 shadow-sm">
+                                                        - @item.Amount.ToString("N2") ₺
+                                                    </span>
+                                                }
+                                            </td>
+
+                                            <td class="text-center pe-4">
+                                                <a asp-controller="Expense" asp-action="Edit" asp-route-id="@item.Id" class="text-primary fs-5 me-3 text-decoration-none" title="Düzenle">
+                                                    <i class="bi bi-pencil-square"></i>
+                                                </a>
+                                                <a asp-controller="Expense" asp-action="Delete" asp-route-id="@item.Id" class="text-danger fs-5 text-decoration-none" title="Sil" onclick="deleteConfirm(event, this.href)">
+                                                    <i class="bi bi-trash"></i>
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    }
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                @if (ViewBag.TotalPages > 1)
+                {
+                    <div class="card-footer bg-white border-0 py-4">
+                        <nav aria-label="Sayfa Gezinme">
+                            <ul class="pagination justify-content-center mb-0">
+                                <li class="page-item @(ViewBag.CurrentPage == 1 ? "disabled" : "")">
+                                    <a class="page-link shadow-none @(ViewBag.CurrentPage == 1 ? "bg-white text-muted border-light" : "bg-white text-dark") rounded-start-pill px-3"
+                                       asp-route-page="@(ViewBag.CurrentPage - 1)"
+                                       style="outline: none;">
+                                        <i class="bi bi-chevron-left me-1"></i> Önceki
+                                    </a>
+                                </li>
+
+                                @for (int i = 1; i <= ViewBag.TotalPages; i++)
+                                {
+                                    <li class="page-item @(i == ViewBag.CurrentPage ? "active" : "")">
+                                        <a class="page-link shadow-none @(i == ViewBag.CurrentPage ? "bg-primary border-primary text-white" : "bg-white text-dark")"
+                                           asp-route-page="@i"
+                                           style="outline: none;">@i</a>
+                                    </li>
+                                }
+
+                                <li class="page-item @(ViewBag.CurrentPage == ViewBag.TotalPages ? "disabled" : "")">
+                                    <a class="page-link shadow-none @(ViewBag.CurrentPage == ViewBag.TotalPages ? "bg-white text-muted border-light" : "bg-white text-dark") rounded-end-pill px-3"
+                                       asp-route-page="@(ViewBag.CurrentPage + 1)"
+                                       style="outline: none;">
+                                        Sonraki <i class="bi bi-chevron-right ms-1"></i>
+                                    </a>
+                                </li>
+                            </ul>
+                        </nav>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script>
+                function downloadPdfReport() {
+            const reportContainer = document.getElementById('pdfContainer');
+
+            html2canvas(reportContainer, { scale: 2, backgroundColor: '#f8f9fc', useCORS: true }).then((canvas) => {
+                const imgData = canvas.toDataURL('image/png');
+
+                const { jsPDF } = window.jspdf;
+                const pdf = new jsPDF('p', 'mm', 'a4');
+
+                const pdfWidth = pdf.internal.pageSize.getWidth();
+                const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
+
+                pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
+                pdf.save('AnalizButce_Rapor.pdf');
+            }).catch(err => {
+                console.error("PDF Hatası:", err);
+                alert("PDF oluşturulurken bir hata oluştu.");
+            });
+        }
+        function deleteConfirm(e, url) {
+            e.preventDefault();
+
+            Swal.fire({
+                title: 'Silmek İstediğinize Emin Misiniz?',
+                text: "Bu harcama kaydı silinecektir. Bu işlem geri alınamaz!",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#dc3545',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: '<i class="bi bi-trash"></i> Evet, Sil',
+                cancelButtonText: 'İptal',
+                reverseButtons: true,
+                customClass: {
+                    popup: 'rounded-4 shadow-lg'
+                }
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    window.location.href = url;
+                }
+            });
+        }
+    </script>
+}

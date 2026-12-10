@@ -1,0 +1,320 @@
+﻿@using System.Security.Claims
+@using Microsoft.EntityFrameworkCore
+@inject AnalizButce.Data.AppDbContext _context
+@{
+    string profileImagePath = null;
+    string userGender = null;
+    bool isAdmin = false;
+    int unreadCount = 0;
+    bool isSoundEnabled = true;
+
+    var notifications = new List<(int RequestId, string SenderName, string Title, string Text, DateTime Time, string Url)>();
+
+    if (User.Identity != null && User.Identity.IsAuthenticated)
+    {
+        isAdmin = User.IsInRole("Admin");
+        var userIdString = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (!string.IsNullOrEmpty(userIdString))
+        {
+            int uid = int.Parse(userIdString);
+            var currentUser = _context.Users.FirstOrDefault(u => u.Id == uid);
+
+            if (currentUser != null)
+            {
+                profileImagePath = currentUser.ProfileImagePath;
+                isSoundEnabled = currentUser.IsSoundEnabled;
+                userGender = currentUser.Gender;
+
+                if (isAdmin)
+                {
+                    var newRequests = _context.HelpRequests
+                        .Include(r => r.User)
+                        .Include(r => r.Messages)
+                        .Where(r => !r.IsResolved && !r.Messages.Any())
+                        .ToList();
+
+                    foreach (var req in newRequests)
+                    {
+                        notifications.Add((
+                            req.Id,
+                            req.User.Name + " " + req.User.Surname,
+                            req.Title,
+                            "🔔 Yeni Destek Talebi (Yanıt Bekliyor)",
+                            req.CreatedTime,
+                            $"/Admin/HelpDetail/{req.Id}"
+                        ));
+                    }
+
+                    var unreadReplies = _context.HelpMessages
+                        .Include(m => m.HelpRequest)
+                        .ThenInclude(r => r.User)
+                        .Where(m => !m.IsAdminReply && !m.IsRead && !m.HelpRequest.IsResolved)
+                        .ToList();
+
+                    foreach (var msg in unreadReplies)
+                    {
+                        notifications.Add((
+                            msg.HelpRequestId,
+                            msg.HelpRequest.User.Name + " " + msg.HelpRequest.User.Surname,
+                            msg.HelpRequest.Title,
+                            msg.MessageText,
+                            msg.CreatedTime,
+                            $"/Admin/HelpDetail/{msg.HelpRequestId}"
+                        ));
+                    }
+                }
+                else
+                {
+                    var unreadReplies = _context.HelpMessages
+                        .Include(m => m.HelpRequest)
+                        .Where(m => m.HelpRequest.UserId == uid && m.IsAdminReply && !m.IsRead)
+                        .ToList();
+
+                    foreach (var msg in unreadReplies)
+                    {
+                        notifications.Add((
+                            msg.HelpRequestId,
+                            "Destek Ekibi",
+                            msg.HelpRequest.Title,
+                            msg.MessageText,
+                            msg.CreatedTime,
+                            $"/User/HelpDetail/{msg.HelpRequestId}"
+                        ));
+                    }
+                }
+
+                notifications = notifications.OrderByDescending(n => n.Time).ToList();
+                unreadCount = notifications.Count;
+            }
+        }
+    }
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Analiz Bütçe; gelir ve giderlerinizi tek bir noktadan takip edebileceğiniz, akıllı grafikler ve detaylı raporlamalarla finansal durumunuzu anlık izleyebileceğiniz kurumsal bir yönetim platformudur." />
+    <title>Analiz Bütçe</title>
+    <link rel="icon" type="image/png" href="~/img/favicon.png" asp-append-version="true" />
+    <script type="importmap"></script>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" media="print" onload="this.media='all'" />
+    <link rel="stylesheet" href="~/AnalizButce.styles.css" asp-append-version="true" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" media="print" onload="this.media='all'">
+    <style>
+            body {
+                background-color: #f3f4f6;
+                background-image: radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.15) 0px, transparent 50%), radial-gradient(at 100% 0%, rgba(59, 130, 246, 0.15) 0px, transparent 50%), radial-gradient(at 100% 100%, rgba(16, 185, 129, 0.12) 0px, transparent 50%), radial-gradient(at 0% 100%, rgba(245, 158, 11, 0.12) 0px, transparent 50%);
+                background-attachment: fixed;
+                min-height: 100vh;
+            }
+    </style>
+</head>
+<body>
+    <header>
+        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-4">
+            <div class="container-fluid">
+                @if (User.Identity != null && User.Identity.IsAuthenticated)
+                {
+                    if (isAdmin)
+                    {
+                        <a class="navbar-brand fw-bold fs-4 text-primary" asp-controller="Admin" asp-action="Index">AnalizBütçe</a>
+                    }
+                    else
+                    {
+                        <a class="navbar-brand fw-bold fs-4 text-primary" asp-controller="User" asp-action="Index">AnalizBütçe</a>
+                    }
+                }
+                else
+                {
+                    <a class="navbar-brand fw-bold fs-4 text-primary" asp-controller="Home" asp-action="Index">AnalizBütçe</a>
+                }
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
+                        aria-expanded="false" aria-label="Menüyü aç/kapat">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+
+                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-end">
+                    <ul class="navbar-nav d-flex align-items-center">
+
+                        @if (User.Identity != null && User.Identity.IsAuthenticated)
+                        {
+                            <li class="nav-item dropdown align-content-center me-2">
+                                <a class="nav-link text-dark position-relative" href="#" id="notificationDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Bildirimler">
+                                    <i class="bi bi-bell-fill fs-5"></i>
+                                    @if (unreadCount > 0)
+                                    {
+                                        <span class="position-absolute top-25 start-75 translate-middle badge rounded-pill bg-danger" style="font-size: 0.6rem;">
+                                            @unreadCount
+                                        </span>
+                                    }
+                                </a>
+                                <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0 rounded-4 p-0" aria-labelledby="notificationDropdown" style="width: 320px; max-height: 400px; overflow-y: auto;">
+                                    <li class="p-3 bg-light border-bottom rounded-top-4 fw-bold text-secondary d-flex justify-content-between align-items-center">
+                                        <span><i class="bi bi-bell"></i> Bildirimler</span>
+                                        @if (unreadCount > 0)
+                                        {
+                                            <span class="badge bg-primary rounded-pill">@unreadCount Yeni</span>
+                                        }
+                                    </li>
+
+                                    @if (unreadCount == 0)
+                                    {
+                                        <li class="p-4 text-center text-muted small">
+                                            <i class="bi bi-check2-circle fs-3 d-block mb-2 opacity-50"></i>
+                                            Okunmamış yeni bildiriminiz yok.
+                                        </li>
+                                    }
+                                    else
+                                    {
+                                        foreach (var notif in notifications.Take(5))
+                                        {
+                                            <li>
+                                                <a class="dropdown-item p-3 border-bottom text-wrap" href="@notif.Url">
+                                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                                        <span class="fw-bold text-primary small">
+                                                            @if (isAdmin)
+                                                            {
+                                                                <i class="bi bi-person-circle"></i>
+                                                            }
+                                                            else
+                                                            {
+
+                                                                <i class="bi bi-headset"></i>
+                                                            }
+                                                            @notif.SenderName
+                                                        </span>
+                                                        <span class="text-muted" style="font-size: 0.7rem;">@notif.Time.ToString("HH:mm")</span>
+                                                    </div>
+                                                    <div class="fw-semibold small text-dark mb-1">@notif.Title</div>
+                                                    <div class="text-muted small text-truncate">@notif.Text</div>
+                                                </a>
+                                            </li>
+                                        }
+                                        if (unreadCount > 5)
+                                        {
+                                            <li class="p-2 text-center bg-light rounded-bottom-4">
+                                                <span class="text-muted small">Tümünü görmek için sohbetlere gidin.</span>
+                                            </li>
+                                        }
+                                    }
+                                </ul>
+                            </li>
+                            <li class="nav-item align-content-center me-3 ms-2">
+                                <a class="nav-link text-dark fw-bold d-flex align-items-center" asp-controller="User" asp-action="Profile">
+                                    @if (!string.IsNullOrEmpty(profileImagePath))
+                                    {
+                                        <img src="@profileImagePath" alt="Profil" class="rounded-circle object-fit-cover me-2 shadow-sm" style="width: 32px; height: 32px; border: 2px solid #e3e6f0;" />
+                                    }
+                                    else
+                                    {
+                                        @if (userGender == "Kadın")
+                                        {
+                                            <div class="rounded-circle shadow-sm bg-danger bg-opacity-10 text-danger d-flex align-items-center justify-content-center me-2" style="width: 32px; height: 32px; border: 2px solid #e3e6f0;">
+                                                <i class="bi bi-person-standing-dress fs-5"></i>
+                                            </div>
+                                        }
+                                        else if (userGender == "Erkek")
+                                        {
+                                            <div class="rounded-circle shadow-sm bg-primary bg-opacity-10 text-primary d-flex align-items-center justify-content-center me-2" style="width: 32px; height: 32px; border: 2px solid #e3e6f0;">
+                                                <i class="bi bi-person-standing fs-5"></i>
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <div class="rounded-circle shadow-sm bg-secondary bg-opacity-10 text-secondary d-flex align-items-center justify-content-center me-2" style="width: 32px; height: 32px; border: 2px solid #e3e6f0;">
+                                                <i class="bi bi-person fs-5"></i>
+                                            </div>
+                                        }
+                                    }
+                                    Profilim
+                                </a>
+                            </li>
+                            <li class="nav-item align-content-center">
+                                <a class="btn btn-outline-danger btn-sm fw-bold" asp-controller="Account" asp-action="Logout">Çıkış Yap</a>
+                            </li>
+                        }
+                        else
+                        {
+                            <li class="nav-item align-content-center">
+                                <a class="nav-link text-dark fw-bold" asp-controller="Account" asp-action="Login">Giriş Yap / Kayıt Ol</a>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            </div>
+        </nav>
+    </header>
+    <div class="container">
+        <main role="main" class="pb-3">
+            @RenderBody()
+        </main>
+    </div>
+
+    <footer class="border-top footer text-muted">
+        <div class="container">
+            &copy; 2026 - AnalizButce - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+        </div>
+    </footer>
+    <script src="~/lib/jquery/dist/jquery.min.js" defer></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js" defer></script>
+    <script src="~/js/site.js" asp-append-version="true" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11" defer></script>
+    @await RenderSectionAsync("Scripts", required: false)
+    <audio id="notificationSound" src="/sounds/notification.mp3" preload="none"></audio>
+    <script>
+            document.addEventListener("DOMContentLoaded", function () {
+                var currentUnreadCount = parseInt(localStorage.getItem("UnreadNotifCount")) || 0;
+                var isSoundEnabled = '@isSoundEnabled.ToString().ToLower()' === 'true';
+
+                setInterval(function () {
+                    $.ajax({
+                        url: '/User/CheckNotifications',
+                        type: 'GET',
+                        success: function (data) {
+                            var newCount = data.count;
+                            var items = data.items;
+                            var prevCount = parseInt(localStorage.getItem("UnreadNotifCount")) || 0;
+
+                            if (newCount > prevCount) {
+                                if (isSoundEnabled) {
+                                    var audio = document.getElementById("notificationSound");
+                                    if (audio) audio.play().catch(function (e) { console.log("Ses engellendi:", e); });
+                                }
+                            }
+
+                            if (newCount !== prevCount) {
+                                var badgeHtml = newCount > 0 ? '<span class="position-absolute top-25 start-75 translate-middle badge rounded-pill bg-danger" style="font-size: 0.6rem;">' + newCount + '</span>' : '';
+                                $("#notificationDropdown").html('<i class="bi bi-bell-fill fs-5"></i>' + badgeHtml);
+
+                                var listHtml = '<li class="p-3 bg-light border-bottom rounded-top-4 fw-bold text-secondary d-flex justify-content-between align-items-center"><span><i class="bi bi-bell"></i> Bildirimler</span>';
+                                if (newCount > 0) listHtml += '<span class="badge bg-primary rounded-pill">' + newCount + ' Yeni</span>';
+                                listHtml += '</li>';
+
+                                if (newCount === 0) {
+                                    listHtml += '<li class="p-4 text-center text-muted small"><i class="bi bi-check2-circle fs-3 d-block mb-2 opacity-50"></i>Okunmamış yeni bildiriminiz yok.</li>';
+                                } else {
+                                    items.forEach(function (item) {
+                                        listHtml += '<li><a class="dropdown-item p-3 border-bottom text-wrap" href="' + item.url + '">' +
+                                            '<div class="d-flex justify-content-between align-items-center mb-1">' +
+                                            '<span class="fw-bold text-primary small">' + item.icon + ' ' + item.sender + '</span>' +
+                                            '<span class="text-muted" style="font-size: 0.7rem;">' + item.time + '</span></div>' +
+                                            '<div class="fw-semibold small text-dark mb-1">' + item.title + '</div>' +
+                                            '<div class="text-muted small text-truncate">' + item.text + '</div></a></li>';
+                                    });
+                                    if (newCount > 5) {
+                                        listHtml += '<li class="p-2 text-center bg-light rounded-bottom-4"><span class="text-muted small">Tümünü görmek için sohbetlere gidin.</span></li>';
+                                    }
+                                }
+
+                                $("#notificationDropdown").next(".dropdown-menu").html(listHtml);
+                                localStorage.setItem("UnreadNotifCount", newCount);
+                            }
+                        }
+                    });
+                }, 5000);
+            });
+    </script>
+</body>
+</html>
